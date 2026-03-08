@@ -2,8 +2,13 @@ name: "09: Timeout, Cancel & Failure"
 
 on:
   workflow_dispatch:
+    inputs:
+      include_long_sleep:
+        description: "Include long-sleep job (for cancel demo)"
+        type: boolean
+        default: false
 
-# concurrency group for cancel demo — pushing a new run cancels the old one
+# concurrency group — triggering a new run cancels an in-progress one
 concurrency:
   group: timeout-cancel-demo
   cancel-in-progress: true
@@ -28,17 +33,19 @@ jobs:
           echo "::error::Intentional failure for demo"
           exit 1
 
-  cancelled_job:
+  long_sleep:
+    if: inputs.include_long_sleep
     runs-on: ubuntu-latest
     steps:
-      - name: Long sleep (cancel externally or via concurrency)
+      - name: Long sleep (cancel externally or via concurrency group)
         run: |
-          echo "Sleeping 300s — cancel me with: gh run cancel <run-id>"
+          echo "Sleeping 300s — cancel with: gh run cancel <run-id>"
+          echo "Or trigger another run (concurrency: cancel-in-progress)"
           echo "Expected conclusion: cancelled" >> "$GITHUB_STEP_SUMMARY"
           sleep 300
 
   observer:
-    needs: [timeout_job, normal_fail, cancelled_job]
+    needs: [timeout_job, normal_fail, long_sleep]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -47,4 +54,9 @@ jobs:
           echo "## Job Conclusions" >> "$GITHUB_STEP_SUMMARY"
           echo "- timeout_job: ${{ needs.timeout_job.result }}" >> "$GITHUB_STEP_SUMMARY"
           echo "- normal_fail: ${{ needs.normal_fail.result }}" >> "$GITHUB_STEP_SUMMARY"
-          echo "- cancelled_job: ${{ needs.cancelled_job.result }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- long_sleep: ${{ needs.long_sleep.result }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "### Expected" >> "$GITHUB_STEP_SUMMARY"
+          echo "- timeout → cancelled (Actions reports timeout as cancelled in needs context)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- normal_fail → failure" >> "$GITHUB_STEP_SUMMARY"
+          echo "- long_sleep → skipped (if not included) or cancelled (if cancelled)" >> "$GITHUB_STEP_SUMMARY"

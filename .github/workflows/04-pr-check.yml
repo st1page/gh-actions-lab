@@ -1,0 +1,43 @@
+name: "04: PR Check (required status)"
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check shell scripts with shellcheck
+        run: |
+          sudo apt-get install -y shellcheck > /dev/null 2>&1
+          echo "## Lint Results" >> "$GITHUB_STEP_SUMMARY"
+          FAILED=0
+          for f in $(find src -name '*.sh' 2>/dev/null); do
+            echo "Checking $f..."
+            if shellcheck "$f"; then
+              echo "- \`$f\`: ✅ passed" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "- \`$f\`: ❌ failed" >> "$GITHUB_STEP_SUMMARY"
+              FAILED=1
+            fi
+          done
+          if [ "$FAILED" -eq 1 ]; then
+            echo "::error::Lint check failed"
+            exit 1
+          fi
+          echo "All checks passed ✅" >> "$GITHUB_STEP_SUMMARY"
+
+  format-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check for trailing whitespace
+        run: |
+          if grep -rn ' $' src/ 2>/dev/null; then
+            echo "::error::Trailing whitespace found"
+            exit 1
+          fi
+          echo "No trailing whitespace found ✅" >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,49 @@
+name: "01: Dependent Jobs (needs DAG)"
+
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/01-dependent-jobs.yml"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          echo "::notice::Building project..."
+          sleep 5
+          echo "BUILD_HASH=$(echo $GITHUB_SHA | cut -c1-7)" >> "$GITHUB_OUTPUT"
+        id: build
+      - run: echo "Build complete — hash ${{ steps.build.outputs.BUILD_HASH }}" >> "$GITHUB_STEP_SUMMARY"
+
+  test-unit:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "::notice::Running unit tests..."
+          sleep 3
+          echo "Unit tests passed" >> "$GITHUB_STEP_SUMMARY"
+
+  test-integration:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "::notice::Running integration tests..."
+          sleep 4
+          echo "Integration tests passed" >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    needs: [test-unit, test-integration]
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "::notice::Deploying (all tests passed)..."
+          echo "## Deploy Summary" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Build: ✅" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Unit tests: ✅" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Integration tests: ✅" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Deploy: ✅" >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,19 @@
+name: "03: Scheduled (cron)"
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"   # every 15 minutes
+  workflow_dispatch:          # manual trigger for testing
+
+jobs:
+  heartbeat:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Print timestamp
+        run: |
+          NOW=$(date -u '+%Y-%m-%d %H:%M:%S UTC')
+          echo "::notice::Heartbeat at $NOW"
+          echo "## Scheduled Run" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Time: $NOW" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Trigger: ${{ github.event_name }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Run attempt: ${{ github.run_attempt }}" >> "$GITHUB_STEP_SUMMARY"

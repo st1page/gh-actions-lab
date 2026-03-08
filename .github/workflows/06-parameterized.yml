@@ -1,0 +1,58 @@
+name: "06: Parameterized (workflow_dispatch inputs)"
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target environment"
+        required: true
+        type: choice
+        options:
+          - dev
+          - staging
+          - prod
+      debug_enabled:
+        description: "Enable debug logging"
+        required: false
+        type: boolean
+        default: false
+      version:
+        description: "Version to deploy"
+        required: true
+        type: string
+        default: "1.0.0"
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Print inputs
+        run: |
+          echo "## Deployment Parameters" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Environment: ${{ inputs.environment }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Version: ${{ inputs.version }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Debug: ${{ inputs.debug_enabled }}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Debug info
+        if: inputs.debug_enabled
+        run: |
+          echo "::notice::Debug mode ON"
+          echo "Full github context:"
+          echo '${{ toJSON(github) }}'
+
+      - name: Prod safety check
+        if: inputs.environment == 'prod'
+        run: |
+          echo "::warning::Deploying to PRODUCTION — version ${{ inputs.version }}"
+          echo "- ⚠️ **Production deployment**" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Non-prod deploy
+        if: inputs.environment != 'prod'
+        run: |
+          echo "::notice::Deploying to ${{ inputs.environment }}"
+
+      - name: Simulate deploy
+        run: |
+          echo "Deploying version ${{ inputs.version }} to ${{ inputs.environment }}..."
+          sleep 2
+          echo "Deploy complete ✅" >> "$GITHUB_STEP_SUMMARY"

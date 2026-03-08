@@ -1,0 +1,32 @@
+name: "02: Conditional Trigger (paths + commit message)"
+
+on:
+  push:
+    branches: [main]
+    paths: ["src/**"]
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Always runs (when src/ changed)
+        run: |
+          echo "Triggered by src/ change on main"
+          echo "Commit: ${{ github.event.head_commit.message }}"
+          echo "## Trigger Info" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Branch: ${{ github.ref_name }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Changed paths matched: src/**" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Conditional deploy (only if commit contains [deploy])
+        if: contains(github.event.head_commit.message, '[deploy]')
+        run: |
+          echo "::notice::[deploy] tag detected — would deploy"
+          echo "- **[deploy] tag**: detected ✅" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Skip deploy
+        if: ${{ !contains(github.event.head_commit.message, '[deploy]') }}
+        run: |
+          echo "::notice::No [deploy] tag — skipping deploy"
+          echo "- **[deploy] tag**: not found, deploy skipped" >> "$GITHUB_STEP_SUMMARY"

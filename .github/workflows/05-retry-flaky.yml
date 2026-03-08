@@ -1,0 +1,40 @@
+name: "05: Retry Flaky Tests"
+
+on:
+  workflow_dispatch:
+
+jobs:
+  without-retry:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - name: Flaky command (no retry — likely fails)
+        run: |
+          RAND=$((RANDOM % 2))
+          echo "Random value: $RAND"
+          if [ "$RAND" -eq 0 ]; then
+            echo "::error::Flaky failure!"
+            exit 1
+          fi
+          echo "Passed on first try (lucky!)" >> "$GITHUB_STEP_SUMMARY"
+
+  with-retry:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Flaky command (with retry — should eventually pass)
+        uses: nick-fields/retry@v3
+        with:
+          timeout_minutes: 2
+          max_attempts: 3
+          retry_wait_seconds: 5
+          command: |
+            RAND=$((RANDOM % 2))
+            echo "Attempt — Random value: $RAND"
+            if [ "$RAND" -eq 0 ]; then
+              echo "Failed this attempt"
+              exit 1
+            fi
+            echo "Passed!"
+
+      - name: Summary
+        run: echo "Retry job completed successfully ✅" >> "$GITHUB_STEP_SUMMARY"

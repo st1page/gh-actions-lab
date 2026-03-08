@@ -1,0 +1,40 @@
+name: "07: External Config (secrets & variables)"
+
+on:
+  workflow_dispatch:
+
+jobs:
+  show-config:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read repository variable
+        run: |
+          echo "## External Configuration" >> "$GITHUB_STEP_SUMMARY"
+          echo "- DEPLOY_TARGET: ${{ vars.DEPLOY_TARGET || '(not set)' }}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Use secret (masked)
+        run: |
+          if [ -n "$API_KEY" ]; then
+            echo "API_KEY is set (length: ${#API_KEY})"
+            echo "- API_KEY: ✅ set (masked by Actions)" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::API_KEY not set"
+            echo "- API_KEY: ⚠️ not set" >> "$GITHUB_STEP_SUMMARY"
+          fi
+        env:
+          API_KEY: ${{ secrets.API_KEY }}
+
+      - name: Conditional behavior based on config
+        run: |
+          TARGET="${{ vars.DEPLOY_TARGET }}"
+          case "$TARGET" in
+            production)
+              echo "::warning::Production target — extra validation"
+              ;;
+            staging)
+              echo "::notice::Staging target"
+              ;;
+            *)
+              echo "::notice::Target: ${TARGET:-default}"
+              ;;
+          esac

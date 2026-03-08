@@ -1,0 +1,50 @@
+name: "09: Timeout, Cancel & Failure"
+
+on:
+  workflow_dispatch:
+
+# concurrency group for cancel demo — pushing a new run cancels the old one
+concurrency:
+  group: timeout-cancel-demo
+  cancel-in-progress: true
+
+jobs:
+  timeout_job:
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - name: Sleep longer than timeout
+        run: |
+          echo "Sleeping 120s with 1-minute timeout..."
+          echo "Expected conclusion: timed_out" >> "$GITHUB_STEP_SUMMARY"
+          sleep 120
+
+  normal_fail:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Explicit failure
+        run: |
+          echo "Expected conclusion: failure" >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::Intentional failure for demo"
+          exit 1
+
+  cancelled_job:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Long sleep (cancel externally or via concurrency)
+        run: |
+          echo "Sleeping 300s — cancel me with: gh run cancel <run-id>"
+          echo "Expected conclusion: cancelled" >> "$GITHUB_STEP_SUMMARY"
+          sleep 300
+
+  observer:
+    needs: [timeout_job, normal_fail, cancelled_job]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report conclusions
+        run: |
+          echo "## Job Conclusions" >> "$GITHUB_STEP_SUMMARY"
+          echo "- timeout_job: ${{ needs.timeout_job.result }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- normal_fail: ${{ needs.normal_fail.result }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- cancelled_job: ${{ needs.cancelled_job.result }}" >> "$GITHUB_STEP_SUMMARY"
